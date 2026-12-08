@@ -25,7 +25,7 @@ enum Commands {
     },
 }
 
-fn main() {
+fn main() -> anyhow::Result<()> {
     let cli = Cli::parse();
 
     match &cli.command {
@@ -35,8 +35,10 @@ fn main() {
             channel: _,
         } => {
             if *list {
-                listen::list_inputs().unwrap();
+                listen::list_inputs()?;
             }
         }
     }
+
+    Ok(())
 }
