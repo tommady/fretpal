@@ -1,4 +1,7 @@
+use std::ops::Deref;
+
 use clap::{Parser, Subcommand};
+use cpal::traits::StreamTrait;
 
 mod listen;
 mod music;
@@ -18,10 +21,10 @@ enum Commands {
         list: bool,
 
         #[arg(short, long)]
-        device: Option<String>,
+        device_id: Option<String>,
 
         #[arg(short, long)]
-        channel: Option<u8>,
+        channel: Option<u16>,
     },
 }
 
@@ -31,12 +34,18 @@ fn main() -> anyhow::Result<()> {
     match &cli.command {
         Commands::Listen {
             list,
-            device: _,
-            channel: _,
+            device_id,
+            channel,
         } => {
             if *list {
                 listen::list_inputs()?;
+                return Ok(());
             }
+
+            let d = device_id.as_deref().unwrap_or_default();
+            let c = channel.unwrap_or(1);
+            let stream = listen::listen(d, c)?;
+            stream.play()?;
         }
     }
 
