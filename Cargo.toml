@@ -6,9 +6,11 @@ authors = ["tommady <tommady@users.noreply.github.com>"]
 description = "Guitar practice tool"
 license = "Apache-2.0"
 readme = "README.md"
-homepage = "https://github.com/tommady/fretpal"
 repository = "https://github.com/tommady/fretpal"
 keywords = ["guitar", "music", "practice"]
 categories = ["command-line-utilities", "WASM", "MCP", "Plugin"]
 
 [dependencies]
+anyhow = "1.0.105"
+clap = { version = "4.6.10", features = ["derive"]}
+cpal = "0.18.2"
