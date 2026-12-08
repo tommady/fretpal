@@ -1,28 +1,31 @@
 use anyhow::Result;
-use cpal::traits::{DeviceTrait, HostTrait, StreamTrait};
+use cpal::traits::{DeviceTrait, HostTrait};
 
 pub(super) fn list_inputs() -> Result<()> {
     let host = cpal::default_host();
-    for device in host.input_devices()? {
-        let cfg = device.default_input_config()?;
-        println!("#########");
-        println!("name: {device}");
-        println!("device id: {:?}", device.id()?);
-        println!("channels: {:?}", cfg.channels());
-        println!("sample rate: {:?}", cfg.sample_rate());
-        println!("sample format: {:?}", cfg.sample_format());
-        println!("#########");
+    let mut devices = host.input_devices()?.peekable();
+    if devices.peek().is_none() {
+        println!("no input devices found");
+        return Ok(());
+    }
 
-        let stream = device.build_input_stream(
-            cfg.into(),
-            move |data: &[f32], _: &cpal::InputCallbackInfo| {
-                let peak = data.iter().fold(0.0_f32, |max, &s| max.max(s.abs()));
-                println!("{} samples | peak amplitude: {:.4}", data.len(), peak);
-            },
-            |err| eprint!("error occurred: {}", err),
-            None,
-        )?;
-        stream.play()?;
+    for device in devices {
+        println!("name: {device}");
+        match device.id() {
+            Ok(id) => println!("device id: {id}"),
+            Err(e) => eprintln!("could not read the device id for {device}: {e}"),
+        }
+        match device.default_input_config() {
+            Ok(cfg) => {
+                println!(
+                    "  default input: {} ch, {} Hz, {:?}",
+                    cfg.channels(),
+                    cfg.sample_rate(),
+                    cfg.sample_format()
+                );
+            }
+            Err(e) => eprintln!("could not read the default input config for {device}: {e}"),
+        }
     }
 
     Ok(())
