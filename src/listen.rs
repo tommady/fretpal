@@ -1,7 +1,7 @@
 use anyhow::{Result, bail};
 use cpal::{
     Stream,
-    traits::{DeviceTrait, HostTrait, StreamTrait},
+    traits::{DeviceTrait, HostTrait},
 };
 
 pub(crate) fn list_inputs() -> Result<()> {
@@ -34,17 +34,28 @@ pub(crate) fn list_inputs() -> Result<()> {
     Ok(())
 }
 
-pub(crate) fn listen(device_id: &str, channel: u16) -> Result<Stream> {
+pub(crate) fn listen(device_id: Option<&str>, channel: u16) -> Result<Stream> {
     let host = cpal::default_host();
-    let device = match host.device_by_id(&cpal::DeviceId::new(host.id(), device_id)) {
+
+    let device = match device_id {
+        Some(d) => {
+            let id = d.parse::<cpal::DeviceId>()?;
+            host.device_by_id(&id)
+        }
+        None => host.default_input_device(),
+    };
+
+    let device = match device {
         Some(d) => d,
         None => {
-            bail!("could not read the given device by {device_id}");
+            bail!("could not read the device");
         }
     };
+
     let cfg = device.default_input_config()?;
-    if cfg.channels() != channel {
-        bail!("the supported channel is not match the input one {channel}");
+    let channel_count = cfg.channels();
+    if !(1..=channel_count).contains(&channel) {
+        bail!("channel {channel} is invalid; choose a channel from 1 to {channel_count}");
     }
 
     let stream = device.build_input_stream(

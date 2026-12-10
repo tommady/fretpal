@@ -1,5 +1,3 @@
-use std::ops::Deref;
-
 use clap::{Parser, Subcommand};
 use cpal::traits::StreamTrait;
 
@@ -21,7 +19,7 @@ enum Commands {
         list: bool,
 
         #[arg(short, long)]
-        device_id: Option<String>,
+        device: Option<String>,
 
         #[arg(short, long)]
         channel: Option<u16>,
@@ -34,7 +32,7 @@ fn main() -> anyhow::Result<()> {
     match &cli.command {
         Commands::Listen {
             list,
-            device_id,
+            device,
             channel,
         } => {
             if *list {
@@ -42,10 +40,16 @@ fn main() -> anyhow::Result<()> {
                 return Ok(());
             }
 
-            let d = device_id.as_deref().unwrap_or_default();
+            let (tx, rx) = std::sync::mpsc::channel();
+            ctrlc::set_handler(move || tx.send(()).unwrap())?;
+
+            let d = device.as_deref();
             let c = channel.unwrap_or(1);
             let stream = listen::listen(d, c)?;
             stream.play()?;
+
+            println!("Listening. Press Ctrl+C to stop.");
+            rx.recv()?;
         }
     }
 
